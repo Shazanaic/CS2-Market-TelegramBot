@@ -21,7 +21,7 @@ func main() {
 
 	log.Println("Successfully authorized:", bot.Self.UserName)
 
-	mgr := usermgr.NewUserManager()
+	mgr := usermgr.NewUserManager("DaBase/MarketBot.db")
 
 	go func() {
 		items := []string{
@@ -29,7 +29,10 @@ func main() {
 			"Recoil Case",
 			"Dreams & Nightmares Case",
 			"Sealed Dead Hand Terminal",
-			"AWP | Queen's Gambit",
+			"AWP | Queen's Gambit (Field-Tested)",
+			"AK-47 | Nightwish (Minimal Wear)",
+			"M4A1-S | Printstream (Field-Tested)",
+			"AK-47 | Nightwish (Field-Tested)",
 		}
 
 		for {
@@ -40,12 +43,16 @@ func main() {
 					text := fmt.Sprintf("🚀<b>Attention! Price has significantly changed!</b>🚀\n\n"+
 						"Item: <b>%s</b>\n"+
 						"Current price: <b>%.2f</b>\n"+
-						"24h change: <b>%s</b>", item, currentPrice, changeStr)
+						"12h change: <b>%s</b>", item, currentPrice, changeStr)
 
-					for _, chatID := range mgr.GetAll() {
-						msg := tgbotapi.NewMessage(chatID, text)
-						msg.ParseMode = "HTML"
-						bot.Send(msg)
+					subs, err := mgr.GetAll()
+
+					if err == nil {
+						for sub := range subs {
+							msg := tgbotapi.NewMessage(int64(sub), text)
+							msg.ParseMode = "HTML"
+							bot.Send(msg)
+						}
 					}
 				}
 

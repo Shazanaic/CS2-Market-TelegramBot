@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -27,8 +28,7 @@ var (
 )
 
 func GetPrice(itemName string) (*SteamPriceResponse, error) {
-	itName2 := strings.ReplaceAll(itemName, " ", "%20")
-	encodedName := strings.ReplaceAll(itName2, "|", "%7C")
+	encodedName := url.QueryEscape(itemName)
 	url := fmt.Sprintf("https://steamcommunity.com/market/priceoverview/?appid=730&currency=1&market_hash_name=%s", encodedName)
 
 	client := &http.Client{Timeout: 10 * time.Second}

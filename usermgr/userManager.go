@@ -1,37 +1,75 @@
 package usermgr
 
-import "sync"
+import (
+	"database/sql"
+	"log"
+	"sync"
+
+	_ "modernc.org/sqlite"
+)
 
 type UserManager struct {
-	mu          sync.Mutex
-	subscribers map[int64]bool
+	mu sync.Mutex
+	db *sql.DB
 }
 
-func NewUserManager() *UserManager {
+func NewUserManager(dbPath string) *UserManager {
+	db, err := sql.Open("sqlite", dbPath)
+
+	if err != nil {
+		log.Fatal("Failed to open SQLite:", err)
+	}
+
+	createTableString := `CREATE TABLE IF NOT EXISTS subscribers (chat_id INTEGER PRIMARY KEY);`
+
+	if _, err := db.Exec(createTableString); err != nil {
+		log.Fatal("Failed to open or create DB:", err)
+	}
+
 	return &UserManager{
-		subscribers: make(map[int64]bool),
+		db: db,
 	}
 }
 
-func (um *UserManager) Add(chatID int64) {
+func (um *UserManager) Add(chatID int64) error {
 	um.mu.Lock()
 	defer um.mu.Unlock()
-	um.subscribers[chatID] = true
+
+	_, err := um.db.Exec("INSERT OR IGNORE INTO subscribers (chat_id) VALUES (?)", chatID)
+
+	return err
 }
 
-func (um *UserManager) Remove(chatID int64) {
+func (um *UserManager) Remove(chatID int64) error {
 	um.mu.Lock()
 	defer um.mu.Unlock()
-	delete(um.subscribers, chatID)
+
+	_, err := um.db.Exec("DELETE FROM subscribers WHERE chat_id = ?", chatID)
+
+	return err
 }
 
-func (um *UserManager) GetAll() []int64 {
+func (um *UserManager) GetAll() ([]int64, error) {
 	um.mu.Lock()
 	defer um.mu.Unlock()
 
-	ids := make([]int64, 0, len(um.subscribers))
-	for id := range um.subscribers {
-		ids = append(ids, id)
+	rows, err := um.db.Query("SELECT chat_id FROM subscribers")
+
+	if err != nil {
+		return nil, err
 	}
-	return ids
+	defer rows.Close()
+
+	var userIds []int64
+
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			continue
+		}
+
+		userIds = append(userIds, id)
+	}
+
+	return userIds, nil
 }
