@@ -40,6 +40,20 @@ func (um *UserManager) Add(chatID int64) error {
 	return err
 }
 
+func (um *UserManager) Check(chatID int64) (bool, error) {
+	um.mu.Lock()
+	defer um.mu.Unlock()
+
+	var exists bool
+
+	err := um.db.QueryRow("SELECT EXISTS (SELECT 1 FROM subscribers WHERE chat_id = ?)", chatID).Scan(&exists)
+	if err != nil {
+		log.Fatal("Failed to check:", err)
+	}
+
+	return exists, err
+}
+
 func (um *UserManager) Remove(chatID int64) error {
 	um.mu.Lock()
 	defer um.mu.Unlock()
@@ -62,13 +76,15 @@ func (um *UserManager) GetAll() ([]int64, error) {
 
 	var userIds []int64
 
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			continue
-		}
+	if rows.Err() == nil {
+		for rows.Next() {
+			var id int64
+			if err := rows.Scan(&id); err != nil {
+				continue
+			}
 
-		userIds = append(userIds, id)
+			userIds = append(userIds, id)
+		}
 	}
 
 	return userIds, nil

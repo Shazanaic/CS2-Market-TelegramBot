@@ -79,7 +79,14 @@ func main() {
 		case "start":
 			msg.Text = "📈Hello! I`m Steam Market Analysis Bot. \nI track dynamics of CS2 market.\nIf You want to get actual info about prices, type /subscribe.\nType /help to see the list of avaliable commands."
 		case "status":
-			msg.Text = "Bot only works with local memory for now."
+			msgstr := "Bot only works with local memory for now."
+			check, _ := mgr.Check(chatID)
+			if check {
+				msgstr += "\nYou are subscribed to Bot alerts."
+			} else {
+				msgstr += "\nYou are not subscribed to Bot alerts."
+			}
+			msg.Text = msgstr
 		case "help":
 			msg.Text = "Avaliable commands:\n/start \n/status - current status of Bot.\n/subscribe - subscribe for price alerts.\n/unsub - unsubscribe from alerts.\n/help"
 		case "subscribe":
